@@ -76,6 +76,7 @@ def topics_from_feeds():
             topics.append(f"[{label}] {title}{extra}")
         print(f"{label}: {len(items)}件")
     return topics
+
 def notes_from_feed():
     notes = []
     try:
@@ -101,13 +102,13 @@ def notes_from_feed():
     print(f"note: {len(items)}件")
     return notes
 
-def build_prompt(cfg, topics, n, cta_slots):
+def build_prompt(cfg, topics, n, cta_slots, notes):
     topic_text = "\n".join(f"- {t}" for t in topics) if topics else "（今日は話題が取れなかったので、下のいつでも使えるテーマから選んでください）\n" + "\n".join(f"- {t}" for t in random.sample(EVERGREEN, 6))
     cta_rule = ""
     if cta_slots:
         nums = "、".join(str(i + 1) for i in cta_slots)
         cta_rule = f"\n・{nums}本目の最後にだけ、次の誘導文とURLをそのまま入れてください:\n{cfg['cta']['text']}\n{cfg['cta']['url']}\n"
-  　note_text = "\n\n".join(notes) if notes else "（なし）"
+    note_text = "\n\n".join(notes) if notes else "（なし）"
     return f"""あなたはThreadsでバズる投稿を書くプロのライターです。
 下の「今日の話題」から、ジャンルに結びつけやすいものを選び、その話題をきっかけにしたThreadsの投稿を{n}本書いてください。
 
@@ -130,7 +131,7 @@ def build_prompt(cfg, topics, n, cta_slots):
 {note_text}
 
 # 書き方のルール
-・・1本ずつ別の話題を使う。話題はそのまま解説せず、「この話題から私が思ったこと」として書く。そのとき「noteの記事」から関係しそうなエピソードを1つだけ選び、「私の場合は」と自分の体験でつなげる。
+・1本ずつ別の話題を使う。話題はそのまま解説せず、「この話題から私が思ったこと」として書く。そのとき「noteの記事」から関係しそうなエピソードを1つだけ選び、「私の場合は」と自分の体験でつなげる。
 ・1行目で手が止まるつかみを書く（意外な一言、問いかけ、本音など）
 ・1本は全体で150〜350文字。短い行で改行を多めにして、スマホで読みやすくする
 ・最後は、読んだ人がコメントしたくなる問いかけか、心に残る一言で締める
