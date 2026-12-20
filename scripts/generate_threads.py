@@ -32,6 +32,7 @@ FEEDS = [
     ("Googleの急上昇ワード", "https://trends.google.co.jp/trending/rss?geo=JP"),
     ("Yahoo!ニュース", "https://news.yahoo.co.jp/rss/topics/top-picks.xml"),
 ]
+NOTE_RSS = "https://note.com/love_to_business/rss"
 
 # 話題がまったく取れなかった日のための、いつでも使えるテーマ
 EVERGREEN = [
@@ -75,7 +76,30 @@ def topics_from_feeds():
             topics.append(f"[{label}] {title}{extra}")
         print(f"{label}: {len(items)}件")
     return topics
-
+def notes_from_feed():
+    notes = []
+    try:
+        xml = fetch(NOTE_RSS)
+    except Exception as e:
+        print(f"note が取れませんでした: {e}")
+        return notes
+    items = re.findall(r"<item>(.*?)</item>", xml, re.S)
+    for it in items[:30]:
+        m = re.search(r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", it, re.S)
+        if not m:
+            continue
+        title = html.unescape(m.group(1)).strip()
+        body = ""
+        for tag in ("content:encoded", "description"):
+            d = re.search(rf"<{tag}>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</{tag}>", it, re.S)
+            if d:
+                body = re.sub(r"<[^>]+>", " ", html.unescape(d.group(1)))
+                body = re.sub(r"\s+", " ", body).strip()
+                if body:
+                    break
+        notes.append(f"■{title}\n{body[:500]}")
+    print(f"note: {len(items)}件")
+    return notes
 
 def build_prompt(cfg, topics, n, cta_slots):
     topic_text = "\n".join(f"- {t}" for t in topics) if topics else "（今日は話題が取れなかったので、下のいつでも使えるテーマから選んでください）\n" + "\n".join(f"- {t}" for t in random.sample(EVERGREEN, 6))
@@ -83,6 +107,7 @@ def build_prompt(cfg, topics, n, cta_slots):
     if cta_slots:
         nums = "、".join(str(i + 1) for i in cta_slots)
         cta_rule = f"\n・{nums}本目の最後にだけ、次の誘導文とURLをそのまま入れてください:\n{cfg['cta']['text']}\n{cfg['cta']['url']}\n"
+  　note_text = "\n\n".join(notes) if notes else "（なし）"
     return f"""あなたはThreadsでバズる投稿を書くプロのライターです。
 下の「今日の話題」から、ジャンルに結びつけやすいものを選び、その話題をきっかけにしたThreadsの投稿を{n}本書いてください。
 
@@ -101,15 +126,18 @@ def build_prompt(cfg, topics, n, cta_slots):
 # 今日の話題
 {topic_text}
 
+# 投稿する人のnoteの記事（経験の元ネタ）
+{note_text}
+
 # 書き方のルール
-・1本ずつ別の話題を使う。話題はそのまま解説せず、「この話題から私が思ったこと」として、ジャンルの気づきにつなげる
+・・1本ずつ別の話題を使う。話題はそのまま解説せず、「この話題から私が思ったこと」として書く。そのとき「noteの記事」から関係しそうなエピソードを1つだけ選び、「私の場合は」と自分の体験でつなげる。
 ・1行目で手が止まるつかみを書く（意外な一言、問いかけ、本音など）
 ・1本は全体で150〜350文字。短い行で改行を多めにして、スマホで読みやすくする
 ・最後は、読んだ人がコメントしたくなる問いかけか、心に残る一言で締める
 ・ハッシュタグは付けない
 ・実在の人の名前は出さない（「あるニュースで」「話題の〇〇の件で」のようにぼかす）。ニュースの中身（誰が何をした・泣いた等）は見出しからは分からないので、事実として書かない
 ・事実がはっきりしないこと（数字・人の発言など）は書かない
-・投稿する人の経験は「投稿する人」に書いてあることだけを使い、それ以外の具体的なエピソードは作らない。気持ちや考えとして書くのはよい
+・経験は「投稿する人」と「noteの記事」に書いてあることだけを使い、それ以外の具体的なエピソードは作らない。気持ちや考えとして書くのはよい。noteの文章をそのままコピーしない
 ・次の話題は選ばない: {cfg['avoid']}{cta_rule}
 ・各投稿に、画像に大きく載せる短いひと言（12〜22文字。投稿の核心。読点「、」で区切る場合は、区切りごとに10文字以内）も考える
 
@@ -291,9 +319,10 @@ def main():
 
     topics = topics_from_feeds()
     random.shuffle(topics)
-    prompt = build_prompt(cfg, topics[:20], need, cta_slots)
-    posts = parse_posts(ask_ai(prompt))[:need]
-
+    notes = notes_from_feed()
+    random.shuffle(notes)
+    prompt = build_prompt(cfg, topics[:20], need, cta_slots, notes[:6])
+  
     start = len(have) + 1
     for i, p in enumerate(posts):
         name = f"{target.isoformat()}_{start + i}_auto"
