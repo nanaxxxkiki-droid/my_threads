@@ -324,14 +324,14 @@ def main():
     random.shuffle(notes)
     prompt = build_prompt(cfg, topics[:20], need, cta_slots, notes[:6])
   
-    FACTS = ["職歴17種", "どこでも売上トップだった", "原因不明の体調不良から躁鬱と診断された", "1年8ヶ月動けなくなった"]
-    ban = "、".join(FACTS)
-    allow = []
-    for i in range(need):
-        if random.random() < 0.125:
-            allow.append(f"{i + 1}本目だけは、話題に自然につながる場合に限り、次のうち1つだけ使ってよい。つながらなければ何も使わない: " + "／".join(FACTS))
-    prompt += "\n\n# 経歴の話の出し方（最優先）\n次の話は、下で許可した本以外には書かない。言い換えや、似た数字・肩書きでの言及も禁止: " + ban + "。\n" + ("。\n".join(allow) if allow else "今回の本にはどれも入れない") + "\n"
-    posts = parse_posts(ask_ai(prompt))[:need]
+        FACTS = ["職歴17種", "どこでも売上トップだった", "原因不明の体調不良から躁鬱と診断された", "1年8ヶ月動けなくなった"]
+        ban = "、".join(FACTS)
+        allow = []
+        for i in range(need):
+            if random.random() < 0.125:
+                allow.append(f"{i + 1}本目だけは、話題に自然につながる場合に限り、次のうち1つだけ使ってよい。つながらなければ何も使わない: " + "／".join(FACTS))
+        prompt += "\n\n# 経歴の話の出し方（最優先）\n次の話は、下で許可した本以外には書かない。言い換えや、似た数字・肩書きでの言及も禁止: " + ban + "。\n" + ("。\n".join(allow) if allow else "今回の本にはどれも入れない") + "\n"
+        posts = parse_posts(ask_ai(prompt))[:need]
   
     start = len(have) + 1
     for i, p in enumerate(posts):
