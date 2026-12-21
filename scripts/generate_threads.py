@@ -324,7 +324,7 @@ def main():
     random.shuffle(notes)
     prompt = build_prompt(cfg, topics[:20], need, cta_slots, notes[:6])
   
-  　FACTS = ["職歴17種", "どこでも売上トップだった", "原因不明の体調不良から躁鬱と診断された", "1年8ヶ月動けなくなった"]
+    FACTS = ["職歴17種", "どこでも売上トップだった", "原因不明の体調不良から躁鬱と診断された", "1年8ヶ月動けなくなった"]
     ban = "、".join(FACTS)
     allow = []
     for i in range(need):
