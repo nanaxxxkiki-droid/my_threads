@@ -194,10 +194,18 @@ def ask_gemini(prompt, key):
         for attempt in range(3):
             req = urllib.request.Request(url, data=body, method="POST", headers={"content-type": "application/json"})
             try:
-                with urllib.request.urlopen(req, timeout=120) as r:
+                with urllib.request.urlopen(req, timeout=300) as r:
                     data = json.loads(r.read().decode())
                 print(f"Gemini のモデル: {model}")
                 return data["candidates"][0]["content"]["parts"][0]["text"]
+            except TimeoutError:
+                last = f"{model}: timeout"
+                if attempt < 2:
+                    print("時間切れなので少し待ってやり直します")
+                    time.sleep(15)
+                    continue
+                break
+              
             except urllib.error.HTTPError as e:
                 last = f"{model}: {e.code} {e.read().decode(errors='replace')[:300]}"
                 if e.code in (429, 500, 503) and attempt < 2:  # 混雑中 → 少し待ってもう一度
